@@ -1,0 +1,47 @@
+╔══════════════════════════════════════════════════════════════╗
+║                                                              ║
+║           XRD PLOT ANALYZER - QUICK START                   ║
+║                                                              ║
+╚══════════════════════════════════════════════════════════════╝
+
+🎯 TO BUILD THE EXECUTABLE:
+   
+   1. Double-click: build_exe.bat
+   2. Wait 5-10 minutes
+   3. Find result in: dist/XRD_Plot_Analyzer.exe
+
+📤 TO SHARE WITH USERS:
+
+   • Zip the entire "dist" folder
+   • Share the zip file
+   • Users just double-click the .exe file
+   • NO Python installation needed!
+
+📖 FOR MORE DETAILS:
+
+   • Build instructions: BUILD_README.md
+   • Complete guide: PACKAGING_GUIDE.md
+   • User guide: USER_GUIDE.md
+
+🚀 QUICK TEST:
+
+   After building, test with:
+   dist\XRD_Plot_Analyzer.exe
+
+⚠️  IMPORTANT:
+
+   • Keep .exe and _internal folder together
+   • Total size: ~150-250 MB (normal for bundled apps)
+   • Antivirus might flag it (false positive)
+
+💡 ALTERNATIVE (Requires Python):
+
+   If users have Python installed:
+   • Share entire project folder
+   • They run: pip install -r requirements.txt
+   • Then double-click: run_app.bat
+
+═══════════════════════════════════════════════════════════════
+
+Created: January 2026
+Ready to build and share! 🎉

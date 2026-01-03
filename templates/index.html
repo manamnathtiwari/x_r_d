@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECMT XRD Plot Analyzer</title>
+
+    <!-- Plotly.js for interactive plotting -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <h1>📊 ECMT XRD Plot Analyzer</h1>
+                <p>Professional Publication-Ready XRD Plots with Origin-Level Editing</p>
+                <a href="/peak-editor" class="btn-peak-editor">🏷️ Advanced Peak Editor</a>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <div class="sidebar-section">
+                    <h3>📁 Step 1: Upload Data</h3>
+
+                    <!-- ASC File Upload -->
+                    <div class="upload-section">
+                        <label class="upload-label">
+                            <span>Upload ASC Files (Multiple)</span>
+                            <input type="file" id="ascFiles" multiple accept=".asc" class="file-input">
+                        </label>
+                        <button onclick="uploadASCFiles()" class="btn btn-primary">Upload ASC</button>
+                        <div id="ascFileList" class="file-list"></div>
+                    </div>
+
+                    <!-- RTF File Upload -->
+                    <div class="upload-section">
+                        <label class="upload-label">
+                            <span>Upload RTF Files (Peak References)</span>
+                            <input type="file" id="rtfFiles" multiple accept=".rtf" class="file-input">
+                        </label>
+                        <button onclick="uploadRTFFiles()" class="btn btn-primary">Upload RTF</button>
+                        <div id="rtfFileList" class="file-list"></div>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>👁️ Step 2: Visualize Data</h3>
+
+                    <div id="dataSelection" class="data-selection">
+                        <p class="info-text">Select ASC files to visualize:</p>
+                        <div id="ascCheckboxes" class="checkbox-list"></div>
+
+                        <!-- Multi-Plot Mode Selector -->
+                        <div id="multiPlotMode" style="margin-top: 1rem; display: none;">
+                            <p class="info-text"><strong>Multi-Plot Mode:</strong></p>
+                            <label class="radio-label">
+                                <input type="radio" name="plotMode" value="overlay" checked>
+                                Overlay (Same Axes)
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="plotMode" value="stacked">
+                                Stacked (Offset)
+                            </label>
+                            <label class="radio-label">
+                                <input type="radio" name="plotMode" value="difference">
+                                Difference/Subtract
+                            </label>
+
+                            <!-- Stacked plot offset control -->
+                            <div id="stackedControls" style="display: none; margin-top: 0.5rem;">
+                                <label>
+                                    Vertical Offset (%):
+                                    <input type="number" id="stackOffset" value="20" min="5" max="100" step="5">
+                                </label>
+                            </div>
+                        </div>
+
+                        <button onclick="updateVisualization()" class="btn btn-secondary"
+                            style="margin-top: 1rem;">Update Visualization</button>
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <h3>🔧 Step 3: Baseline Subtraction</h3>
+
+                    <div class="baseline-controls">
+                        <label>
+                            <input type="radio" name="baselineMethod" value="none" checked>
+                            No Subtraction
+                        </label>
+                        <label>
+                            <input type="radio" name="baselineMethod" value="als">
+                            ALS Method
+                        </label>
+                        <label>
+                            <input type="radio" name="baselineMethod" value="simple">
+                            Simple Method
+                        </label>
+
+                        <div id="alsParams" class="param-section" style="display:none;">
+                            <label>
+                                Lambda (Smoothness):
+                                <input type="number" id="alsLambda" value="1000000" step="100000">
+                            </label>
+                            <label>
+                                P (Asymmetry):
+                                <input type="number" id="alsP" value="0.001" step="0.001" min="0" max="1">
+                            </label>
+                            <label>
+                                Iterations:
+                                <input type="number" id="alsIter" value="10" min="1" max="50">
+                            </label>
+                        </div>
+
+                        <div id="simpleParams" class="param-section" style="display:none;">
+                            <label>
+                                Window Size:
+                                <input type="number" id="simpleWindow" value="80" min="10" max="200" step="10">
+                            </label>
+                        </div>
+
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="applySmoothing">
+                            Apply Smoothing
+                        </label>
+
+                        <div id="smoothParams" class="param-section" style="display:none;">
+                            <label>
+                                Smooth Window:
+                                <input type="number" id="smoothWindow" value="5" min="1" max="20">
+                            </label>
+                        </div>
+
+                        <button onclick="applyBaselineSubtraction()" class="btn btn-primary">Apply Baseline
+                            Correction</button>
+                    </div>
+                </div>
+
+                <!-- Peak Detection Section -->
+                <div class="sidebar-section">
+                    <h3>🔍 Step 4: Peak Detection</h3>
+
+                    <div class="peak-detection-controls">
+                        <p class="info-text">Detect peaks in selected data:</p>
+
+                        <!-- Peak Detection Parameters -->
+                        <div class="param-section">
+                            <label>
+                                Min. Intensity (%):
+                                <input type="number" id="peakMinIntensity" value="5" min="1" max="50" step="1">
+                            </label>
+                            <label>
+                                Min. Distance (pts):
+                                <input type="number" id="peakMinDistance" value="5" min="1" max="20" step="1">
+                            </label>
+                            <label>
+                                Prominence (%):
+                                <input type="number" id="peakProminence" value="5" min="1" max="50" step="1">
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="peakRefine" checked>
+                                Refine Peak Positions
+                            </label>
+
+                            <!-- Multi-dataset matching tolerance -->
+                            <div id="peakMatchTolerance" style="display: none;">
+                                <label>
+                                    Match Tolerance (2θ°):
+                                    <input type="number" id="peakTolerance" value="0.1" min="0.01" max="1.0"
+                                        step="0.01">
+                                </label>
+                                <p class="info-text" style="font-size: 0.85rem; margin-top: 0.25rem;">
+                                    Peaks within this range will be considered matching
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Search Buttons -->
+                        <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem;">
+                            <button onclick="detectPeaks(false)" class="btn btn-secondary" style="flex: 1;">
+                                🔧 Manual Search
+                            </button>
+                            <button onclick="detectPeaks(true)" class="btn btn-primary" style="flex: 1;">
+                                ✨ Smart Search
+                            </button>
+                        </div>
+
+                        <!-- Sensitivity Control (for Smart Search) -->
+                        <div id="sensitivityControl" style="display: none; margin-top: 0.75rem;">
+                            <label>
+                                <strong>Sensitivity:</strong>
+                                <select id="peakSensitivity" class="select-input">
+                                    <option value="low">Low (Fewer, Major Peaks)</option>
+                                    <option value="medium" selected>Medium (Balanced)</option>
+                                    <option value="high">High (More Peaks)</option>
+                                </select>
+                            </label>
+                            <p class="info-text" style="font-size: 0.85rem; margin-top: 0.25rem;">
+                                Smart Search automatically finds optimal parameters
+                            </p>
+                        </div>
+
+                        <!-- Peak List Display -->
+                        <div id="peakListContainer" style="display: none; margin-top: 1rem;">
+                            <h4 style="margin-bottom: 0.5rem;">Detected Peaks (<span id="peakCount">0</span>)</h4>
+                            <div id="peakList" class="peak-list"
+                                style="max-height: 300px; overflow-y: auto; border: 1px solid #ddd; border-radius: 4px; padding: 0.5rem;">
+                                <!-- Peak list will be populated here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info Box for Peak Editor -->
+                <div class="sidebar-section">
+                    <div class="info-box-peak-editor">
+                        <h4>🏷️ Need Peak Labeling?</h4>
+                        <p>For advanced peak detection, RTF matching, and manual editing, use the <strong>Advanced Peak
+                                Editor</strong>.</p>
+                        <a href="/peak-editor" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem;">Open
+                            Peak Editor →</a>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Plot Area -->
+            <main class="plot-area">
+                <div class="plot-header">
+                    <h2>Interactive XRD Plot</h2>
+                    <div class="plot-controls">
+                        <button onclick="resetZoom()" class="btn btn-small">Reset Zoom</button>
+                        <button onclick="toggleEditMode()" class="btn btn-small" id="editModeBtn">Enable Edit
+                            Mode</button>
+                        <button onclick="exportPlot()" class="btn btn-primary">Export Plot</button>
+                    </div>
+                </div>
+
+                <div id="plotContainer" class="plot-container"></div>
+
+                <!-- Plot Settings Panel -->
+                <div class="settings-panel">
+                    <h3>⚙️ Plot Settings</h3>
+
+                    <div class="settings-grid">
+                        <div class="setting-group">
+                            <h4>Axes</h4>
+                            <label>
+                                X Min (°):
+                                <input type="number" id="xMin" value="5" step="1">
+                            </label>
+                            <label>
+                                X Max (°):
+                                <input type="number" id="xMax" value="90" step="1">
+                            </label>
+                            <label>
+                                Y Max:
+                                <input type="number" id="yMax" value="110" step="5">
+                            </label>
+                        </div>
+
+                        <div class="setting-group">
+                            <h4>Styling</h4>
+                            <label>
+                                Line Width:
+                                <input type="number" id="lineWidth" value="2" min="0.5" max="5" step="0.1">
+                            </label>
+                            <label>
+                                Line Color:
+                                <input type="color" id="lineColor" value="#0000FF">
+                            </label>
+                            <label>
+                                Font Family:
+                                <select id="fontFamily" class="select-input">
+                                    <option value="Times New Roman">Times New Roman</option>
+                                    <option value="Arial">Arial</option>
+                                    <option value="Helvetica">Helvetica</option>
+                                </select>
+                            </label>
+                        </div>
+
+                        <div class="setting-group">
+                            <h4>Labels</h4>
+                            <label>
+                                Sample Label:
+                                <input type="text" id="sampleLabel" value="">
+                            </label>
+                            <label>
+                                ICSD Code:
+                                <input type="text" id="icsdCode" value="">
+                            </label>
+                            <label>
+                                Peak Label Size:
+                                <input type="number" id="peakLabelSize" value="12" min="8" max="20">
+                            </label>
+                        </div>
+
+                        <div class="setting-group">
+                            <h4>Peak Labels</h4>
+                            <label>
+                                Label Format:
+                                <select id="labelFormat" class="select-input">
+                                    <option value="stacked">Stacked: (200)(210)</option>
+                                    <option value="comma">Comma: (200), (210)</option>
+                                </select>
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="showYAxis">
+                                Show Y Axis
+                            </label>
+                        </div>
+                    </div>
+
+                    <button onclick="updatePlotSettings()" class="btn btn-primary">Apply Settings</button>
+                </div>
+
+                <!-- Peak Visibility Controls -->
+                <div id="peakControls" class="peak-controls" style="display:none;">
+                    <h3>👁️ Peak Visibility</h3>
+                    <div class="peak-toggle-grid" id="peakToggles"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Export Modal -->
+    <div id="exportModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeExportModal()">&times;</span>
+            <h2>Export Plot</h2>
+
+            <div class="export-options">
+                <label>
+                    Format:
+                    <select id="exportFormat" class="select-input">
+                        <option value="png">PNG</option>
+                        <option value="svg">SVG</option>
+                        <option value="pdf">PDF</option>
+                    </select>
+                </label>
+
+                <label>
+                    Width (px):
+                    <input type="number" id="exportWidth" value="1200" min="600" max="4000" step="100">
+                </label>
+
+                <label>
+                    Height (px):
+                    <input type="number" id="exportHeight" value="900" min="400" max="3000" step="100">
+                </label>
+
+                <label>
+                    DPI:
+                    <input type="number" id="exportDPI" value="300" min="72" max="600" step="50">
+                </label>
+
+                <label>
+                    Filename:
+                    <input type="text" id="exportFilename" value="xrd_plot">
+                </label>
+            </div>
+
+            <button onclick="downloadPlot()" class="btn btn-primary">Download</button>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay" style="display:none;">
+        <div class="spinner"></div>
+        <p>Processing...</p>
+    </div>
+
+    <!-- Custom JavaScript -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+
+</html>
